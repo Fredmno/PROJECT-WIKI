@@ -1,0 +1,273 @@
+Agreed. Before writing a single line of code, we establish the SPRITES Engineering Rules. These will be our development guardrails for every feature, integration, bug fix, and deployment.
+
+The priority is simple: protect what is already working, avoid additional costs, and make every change reversible.
+
+SPRITES — Engineering Rules & Development Guardrails
+
+Rule 1 — Zero implementation cost
+
+Our target is to build SPRITES using the infrastructure and tools already available.
+
+* Reuse the existing GitHub repository.
+* Reuse the existing Render deployment.
+* Reuse the existing Neon PostgreSQL database.
+* Reuse existing monitoring and automation.
+* Prefer existing libraries and dependencies.
+* Use free and open-source tools wherever possible.
+* No paid APIs, subscriptions, hosting upgrades, or additional services without prior approval.
+* No unnecessary infrastructure migration or replacement.
+
+Important: We must monitor free-tier limits. Zero additional implementation cost does not mean unlimited compute, storage, bandwidth, or database capacity.
+
+If a feature requires spending money, it must be identified and approved before implementation.
+
+Rule 2 — Modular development and isolation
+
+Non-negotiable
+
+Every new feature must be independently developed, tested, enabled, disabled, and maintained.
+
+For example:
+
+Module	Responsibility	Failure impact
+Sprite Collection	Owned companions and catalog	Collection only
+Companion Engine	Needs, emotions, personality	Companion behavior only
+Autonomy Engine	Independent activities	Autonomous activities only
+Relationship Engine	Trust, affection, memories	Relationship features only
+Habitat Engine	Personal and shared spaces	Habitat features only
+Symbiosis Engine	Discoveries and contributions	Rewards and contributions only
+
+Rules:
+
+* No unnecessary direct dependencies between modules.
+* Modules communicate through documented interfaces.
+* A module cannot directly modify another module’s internal data.
+* New features must not require unrelated features to operate.
+* Optional features must be independently switchable.
+* Existing functionality must continue working if a new module is disabled.
+
+Example: If the Habitat Engine breaks, users must still be able to open SPRITES, view their collection, and interact with their primary companion.
+
+Rule 3 — Protect existing functionality
+
+Before modifying anything:
+
+* Identify which existing features depend on the affected code.
+* Identify API routes, database tables, and frontend components involved.
+* Record current behavior.
+* Establish a baseline test.
+* Avoid modifying shared code unless absolutely necessary.
+* Never overwrite existing configuration just to accommodate a new feature.
+
+Every change must have a defined scope.
+
+No unrelated refactoring during feature implementation unless separately approved.
+
+Rule 4 — Feature flags and controlled activation
+
+New features must not automatically become active for everyone.
+
+Use feature flags to control activation.
+
+Example:
+
+FEATURE_SPRITES_HABITATS = False
+FEATURE_SPRITES_AUTONOMY = False
+FEATURE_SPRITES_RELATIONSHIPS = False
+
+A feature should follow this progression:
+
+* Development — implemented but disabled
+* Testing — enabled for authorized testers
+* Validation — monitored in a controlled environment
+* Release — enabled for intended users
+* Rollback — immediately disable if critical issues occur
+
+Feature flags must not be used as a substitute for proper code isolation.
+
+Rule 5 — Database protection
+
+Our existing Neon database is important. We cannot risk damaging existing bot or store functionality.
+
+* Never drop or rename existing tables without approval.
+* Never modify existing columns without impact analysis.
+* Use dedicated sprites_ tables for SPRITES-specific data.
+* Database changes must use version-controlled migrations.
+* Migrations must have a documented rollback or recovery strategy.
+* Use transactions for multi-step operations.
+* Validate data ownership and access permissions.
+* Avoid destructive migrations.
+* Back up relevant data before high-risk changes.
+
+A failed migration must not leave the existing application unusable.
+
+Rule 6 — Testing is mandatory
+
+No feature is considered complete simply because it works on the developer’s machine.
+
+Every feature must pass:
+
+Test category	What it protects
+Unit tests	Individual module behavior
+Integration tests	Communication between modules
+Regression tests	Existing functionality
+API tests	Request and response contracts
+Database tests	Data integrity
+Failure tests	Recovery when dependencies fail
+Security tests	Authentication and authorization
+Deployment tests	Startup and health checks
+
+Mandatory rule: Existing regression tests must pass before and after each significant change.
+
+The current repository’s test suite should become our baseline, not something we replace.
+
+Rule 7 — Guardrails for failures
+
+Every module must have a defined failure strategy.
+
+Failure	Required behavior
+Module unavailable	Isolate the affected feature
+Database unavailable	Fail safely; do not corrupt state
+API timeout	Apply bounded retries
+Invalid data	Reject and log the operation
+Duplicate request	Prevent duplicate processing
+Unexpected exception	Capture error and preserve application availability
+Third-party service failure	Degrade gracefully
+Feature malfunction	Disable the feature flag if necessary
+
+Additional requirements:
+
+* No unlimited retry loops.
+* No silent exception swallowing.
+* No uncontrolled background processes.
+* No automatic destructive recovery.
+* No exposing secrets or sensitive user information in logs.
+* No failure in an optional feature should crash the entire application.
+
+Rule 8 — Root Cause Analysis (RCA) for bugs
+
+We do not fix symptoms and immediately close a bug.
+
+Every significant bug must have an RCA.
+
+Required RCA format
+
+1. Incident identification
+
+* Incident ID
+* Affected module
+* Date and time
+* Severity
+
+2. Impact assessment
+
+* Which users were affected?
+* Which features were affected?
+* Was existing data affected?
+* Were other modules affected?
+
+3. Evidence
+
+* Error messages
+* Relevant logs
+* Reproduction steps
+* Last known working version
+
+4. Root cause
+
+* What actually failed?
+* Why did it fail?
+* Why did our existing safeguards not catch it?
+
+5. Resolution
+
+* Code or configuration change
+* Database correction, if required
+* Recovery steps
+
+6. Prevention
+
+* New test cases
+* Additional validation
+* Monitoring improvements
+* Architecture or documentation changes
+
+7. Verification
+
+* Regression test results
+* Deployment validation
+* Confirmation that unrelated features remain functional
+
+Rule 9 — Change management and version control
+
+Every implementation must be traceable.
+
+* One feature or bug fix per focused branch.
+* No direct experimental changes to production.
+* Pull requests must describe the scope and impact.
+* Every release must have a version or identifiable commit.
+* Database migrations must be linked to their corresponding code changes.
+* Rollback instructions must be available before deployment.
+* Never commit .env, credentials, tokens, or private keys.
+* Preserve existing GitHub Actions workflows unless changes are necessary and approved.
+
+Rule 10 — Deployment protection
+
+The production environment is not our testing environment.
+
+Deployment sequence:
+
+* Local development
+    Implement and test the isolated module.
+* Automated validation
+    Run unit, integration, security, and regression tests.
+* Staging or controlled validation
+    Validate the feature without disrupting existing users.
+* Production deployment
+    Deploy only after passing the release checklist.
+* Post-deployment monitoring
+    Check health, errors, database activity, and existing functionality.
+* Rollback if necessary
+    Disable or revert the affected feature without taking down the entire system.
+
+If the existing Render setup does not have a separate staging environment, we will first investigate whether we can use an existing free deployment or a local test environment without adding cost.
+
+Our development approval checklist
+
+I suggest we make this mandatory before any feature is accepted.
+
+Release readiness
+
+0/10 complete
+
+No additional cost or approved exception
+
+Feature is isolated from existing modules
+
+Existing functionality impact is documented
+
+Database changes are reversible or recoverable
+
+Feature flag and rollback strategy are available
+
+Unit and integration tests pass
+
+Existing regression tests pass
+
+Errors and failures are logged safely
+
+RCA documentation is available for bug fixes
+
+Deployment and post-deployment checks are complete
+
+Reset checklist
+
+My additional recommendation: Three golden rules
+
+* Never break what is already working to introduce something new.
+* Never deploy a change that we cannot identify, monitor, and roll back.
+* Never close a significant bug without understanding and documenting its root cause.
+
+These rules should apply to SPRITES, the existing DigiSprites system, and future additions to the repository.
+
+I will treat these as our project development constraints going forward. No implementation or live configuration changes until we have agreed on the architecture and the safeguards.
